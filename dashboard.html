@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUTO Course Registration - Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="header-logo">FUTO</div>
+            <div>
+                <h1>Course Registration Portal</h1>
+                <p>Federal University of Technology, Owerri</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Student Info Card -->
+        <div class="card">
+            <h3>Student Information</h3>
+            <div class="student-info-grid">
+                <div class="info-item">
+                    <span class="label">Full Name</span>
+                    <span class="value" id="studentName">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Matric Number</span>
+                    <span class="value" id="studentMatric">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Department</span>
+                    <span class="value" id="studentDept">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Level</span>
+                    <span class="value" id="studentLevel">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Semester</span>
+                    <span class="value" id="studentSemester">-</span>
+                </div>
+                <div class="info-item">
+                    <span class="label">Academic Session</span>
+                    <span class="value" id="studentSession">-</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-number" id="totalCourses">0</div>
+                <div class="stat-label">Registered Courses</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="totalCredits">0</div>
+                <div class="stat-label">Total Credit Units</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-number" id="remainingCredits">30</div>
+                <div class="stat-label">Remaining Credits</div>
+            </div>
+        </div>
+
+        <!-- Registered Courses Table -->
+        <div class="card">
+            <h3>Registered Courses</h3>
+            <div id="coursesContent">
+                <!-- Filled by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+            <a href="register.html" class="btn btn-primary">Register Courses</a>
+            <button class="btn btn-secondary" onclick="window.print()">Print Course Form</button>
+            <button class="btn btn-danger" onclick="handleClearRegistration()">Clear Registration</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Check authentication
+        const student = requireAuth();
+        if (student) {
+            loadDashboard();
+        }
+
+        function loadDashboard() {
+            // Fill student info
+            document.getElementById("studentName").textContent = student.fullName;
+            document.getElementById("studentMatric").textContent = student.matricNo;
+            document.getElementById("studentDept").textContent = student.department;
+            document.getElementById("studentLevel").textContent = student.level + " Level";
+            document.getElementById("studentSemester").textContent = student.semester + " Semester";
+            document.getElementById("studentSession").textContent = student.session;
+
+            // Load registered courses
+            const courses = getRegisteredCourses();
+            const totalCredits = getTotalCredits(courses);
+
+            // Update stats
+            document.getElementById("totalCourses").textContent = courses.length;
+            document.getElementById("totalCredits").textContent = totalCredits;
+            document.getElementById("remainingCredits").textContent = MAX_CREDIT_UNITS - totalCredits;
+
+            // Build courses table
+            const container = document.getElementById("coursesContent");
+
+            if (courses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>You have not registered any courses yet.</p>
+                        <a href="register.html" class="btn btn-primary" style="display:inline-block; width:auto;">Register Courses Now</a>
+                    </div>
+                `;
+            } else {
+                let tableHTML = `
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>S/N</th>
+                                    <th>Course Code</th>
+                                    <th>Course Title</th>
+                                    <th>Credit Units</th>
+                                    <th>Type</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                courses.forEach((course, index) => {
+                    tableHTML += `
+                        <tr>
+                            <td>${index + 1}</td>
+                            <td><strong>${course.code}</strong></td>
+                            <td>${course.title}</td>
+                            <td>${course.units}</td>
+                            <td>${course.type === "C" ? "Compulsory" : "Elective"}</td>
+                        </tr>
+                    `;
+                });
+
+                tableHTML += `
+                            <tr style="font-weight: bold; background: #f0faf4;">
+                                <td colspan="3" style="text-align: right;">Total Credit Units:</td>
+                                <td>${totalCredits}</td>
+                                <td></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                container.innerHTML = tableHTML;
+            }
+        }
+
+        function handleClearRegistration() {
+            if (confirm("Are you sure you want to clear all registered courses? This action cannot be undone.")) {
+                saveRegisteredCourses([]);
+                loadDashboard();
+            }
+        }
+    </script>
+</body>
+</html>

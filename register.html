@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUTO Course Registration - Register Courses</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="header-logo">FUTO</div>
+            <div>
+                <h1>Course Registration Portal</h1>
+                <p>Federal University of Technology, Owerri</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <a href="dashboard.html">Back to Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Credit Counter (Sticky) -->
+        <div class="credit-counter" id="creditCounter">
+            <span class="credit-text">Selected Credit Units:</span>
+            <span class="credit-number" id="creditDisplay">0 / 30</span>
+        </div>
+
+        <!-- Info Alert -->
+        <div class="alert alert-info" id="infoAlert">
+            Select courses for <strong id="regInfo">-</strong>. Maximum of <strong>30 credit units</strong> allowed.
+            <br><small><strong>C</strong> = Compulsory &nbsp; | &nbsp; <strong>E</strong> = Elective</small>
+        </div>
+
+        <!-- Course List -->
+        <div class="card">
+            <h3 id="courseListTitle">Available Courses</h3>
+            <div id="courseList">
+                <!-- Filled by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="action-buttons">
+            <button class="btn btn-success" id="submitBtn" onclick="submitRegistration()">Submit Registration</button>
+            <a href="dashboard.html" class="btn btn-secondary">Cancel</a>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Check authentication
+        const student = requireAuth();
+        let availableCourses = [];
+        let selectedCourses = [];
+
+        if (student) {
+            loadRegistrationPage();
+        }
+
+        function loadRegistrationPage() {
+            // Display registration info
+            document.getElementById("regInfo").textContent =
+                `${student.department} - ${student.level} Level - ${student.semester} Semester (${student.session})`;
+
+            document.getElementById("courseListTitle").textContent =
+                `Available Courses - ${student.level} Level ${student.semester} Semester`;
+
+            // Get available courses
+            availableCourses = getAvailableCourses(student.department, student.level, student.semester);
+
+            // Load previously registered courses
+            const previouslyRegistered = getRegisteredCourses();
+            const previousCodes = previouslyRegistered.map(c => c.code);
+
+            // Build course list
+            const container = document.getElementById("courseList");
+
+            if (availableCourses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <p>No courses available for this department, level, and semester combination.</p>
+                        <p>Please check your login details and try again.</p>
+                    </div>
+                `;
+                document.getElementById("submitBtn").style.display = "none";
+                return;
+            }
+
+            let html = "";
+            availableCourses.forEach((course, index) => {
+                const isChecked = previousCodes.includes(course.code);
+                if (isChecked) {
+                    selectedCourses.push(course);
+                }
+
+                html += `
+                    <div class="course-item">
+                        <input type="checkbox"
+                            id="course_${index}"
+                            value="${index}"
+                            ${isChecked ? "checked" : ""}
+                            onchange="toggleCourse(${index}, this.checked)">
+                        <div class="course-details">
+                            <span class="course-code">${course.code}</span>
+                            <span class="course-title">${course.title}</span>
+                        </div>
+                        <span class="course-type ${course.type === 'C' ? 'compulsory' : 'elective'}">
+                            ${course.type === "C" ? "Compulsory" : "Elective"}
+                        </span>
+                        <span class="course-units">${course.units} Units</span>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            updateCreditDisplay();
+        }
+
+        function toggleCourse(index, isChecked) {
+            const course = availableCourses[index];
+
+            if (isChecked) {
+                // Check if adding would exceed limit
+                const currentTotal = getTotalCredits(selectedCourses);
+                if (currentTotal + course.units > MAX_CREDIT_UNITS) {
+                    alert(`Cannot add "${course.code}". Adding ${course.units} units would exceed the maximum of ${MAX_CREDIT_UNITS} credit units.\n\nCurrent total: ${currentTotal} units.`);
+                    document.getElementById("course_" + index).checked = false;
+                    return;
+                }
+                selectedCourses.push(course);
+            } else {
+                selectedCourses = selectedCourses.filter(c => c.code !== course.code);
+            }
+
+            updateCreditDisplay();
+        }
+
+        function updateCreditDisplay() {
+            const total = getTotalCredits(selectedCourses);
+            const display = document.getElementById("creditDisplay");
+            const counter = document.getElementById("creditCounter");
+
+            display.textContent = `${total} / ${MAX_CREDIT_UNITS}`;
+
+            // Update color based on credit load
+            counter.className = "credit-counter";
+            if (total > MAX_CREDIT_UNITS) {
+                counter.classList.add("exceeded");
+            } else if (total >= 24) {
+                counter.classList.add("warning");
+            }
+        }
+
+        function submitRegistration() {
+            if (selectedCourses.length === 0) {
+                alert("Please select at least one course before submitting.");
+                return;
+            }
+
+            const total = getTotalCredits(selectedCourses);
+            if (total > MAX_CREDIT_UNITS) {
+                alert(`Total credit units (${total}) exceed the maximum of ${MAX_CREDIT_UNITS}. Please remove some courses.`);
+                return;
+            }
+
+            const confirmMsg = `You are about to register ${selectedCourses.length} course(s) with a total of ${total} credit units.\n\nDo you want to proceed?`;
+
+            if (confirm(confirmMsg)) {
+                saveRegisteredCourses(selectedCourses);
+                alert("Course registration successful!");
+                window.location.href = "dashboard.html";
+            }
+        }
+    </script>
+</body>
+</html>

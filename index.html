@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUTO Course Registration Portal - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-card">
+            <div class="logo-section">
+                <div class="logo-circle">FUTO</div>
+                <h2>Federal University of Technology, Owerri</h2>
+                <p>Course Registration Portal</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="matricNo">Matric Number</label>
+                    <input type="text" id="matricNo" placeholder="e.g. 20191234567" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="fullName">Full Name</label>
+                    <input type="text" id="fullName" placeholder="Enter your full name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="department">Department</label>
+                    <select id="department" required>
+                        <option value="">-- Select Department --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="level">Level</label>
+                    <select id="level" required>
+                        <option value="">-- Select Level --</option>
+                        <option value="100">100 Level</option>
+                        <option value="200">200 Level</option>
+                        <option value="300">300 Level</option>
+                        <option value="400">400 Level</option>
+                        <option value="500">500 Level</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="semester">Semester</label>
+                    <select id="semester" required>
+                        <option value="">-- Select Semester --</option>
+                        <option value="First">First Semester</option>
+                        <option value="Second">Second Semester</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Proceed to Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Populate departments dropdown
+        const deptSelect = document.getElementById("department");
+        DEPARTMENTS.forEach(dept => {
+            const option = document.createElement("option");
+            option.value = dept;
+            option.textContent = dept;
+            deptSelect.appendChild(option);
+        });
+
+        // Handle login
+        function handleLogin(e) {
+            e.preventDefault();
+
+            const matricNo = document.getElementById("matricNo").value.trim();
+            const fullName = document.getElementById("fullName").value.trim();
+            const department = document.getElementById("department").value;
+            const level = parseInt(document.getElementById("level").value);
+            const semester = document.getElementById("semester").value;
+
+            if (!matricNo || !fullName || !department || !level || !semester) {
+                alert("Please fill in all fields.");
+                return;
+            }
+
+            const studentData = {
+                matricNo,
+                fullName,
+                department,
+                level,
+                semester,
+                session: getCurrentAcademicSession(),
+                loginDate: getSessionDate()
+            };
+
+            saveStudentData(studentData);
+            window.location.href = "dashboard.html";
+        }
+
+        // If already logged in, go to dashboard
+        if (getStudentData()) {
+            window.location.href = "dashboard.html";
+        }
+    </script>
+</body>
+</html>
